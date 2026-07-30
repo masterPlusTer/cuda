@@ -1,0 +1,314 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>CUDA Playground Comparator</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 12px;
+            background: #080b12;
+            color: #e8edf7;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            margin: 0 0 4px;
+            font-size: 26px;
+        }
+
+        #status {
+            color: #9da9bd;
+            font-size: 14px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        button {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 6px;
+            background: #4d79ff;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+            button:hover {
+                background: #668cff;
+            }
+
+            button:disabled {
+                background: #3a4050;
+                cursor: not-allowed;
+            }
+
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .panel {
+            background: #111622;
+            border: 1px solid #273044;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+            .panel h2 {
+                margin: 0 0 8px;
+                font-size: 18px;
+            }
+
+        .image-container {
+            width: 100%;
+            height: calc(100vh - 190px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #05070c;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+            .image-container img {
+                max-width: 100%;
+                max-height: 100%;
+                width: auto;
+                height: auto;
+                object-fit: contain;
+            }
+
+        #previousImage {
+            opacity: 0.92;
+        }
+
+        .empty-message {
+            color: #6f7b91;
+            padding: 20px;
+        }
+
+        .info {
+            max-width: 1200px;
+            margin: 10px auto 0;
+            display: flex;
+            justify-content: space-between;
+            color: #9da9bd;
+            font-size: 14px;
+        }
+
+        @media (max-width: 750px) {
+            body {
+                overflow: auto;
+            }
+
+            .comparison {
+                grid-template-columns: 1fr;
+            }
+
+            .image-container {
+                height: 42vh;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>CUDA Playground Comparator</h1>
+
+        <div id="status">
+            Esperando la primera actualización
+        </div>
+    </header>
+
+    <div class="controls">
+        <button id="updateButton">
+            Actualizar comparación
+        </button>
+
+        <button id="autoButton">
+            Activar automático
+        </button>
+    </div>
+
+    <main class="comparison">
+
+        <section class="panel">
+            <h2>Imagen anterior</h2>
+
+            <div class="image-container">
+                <div id="previousEmpty"
+                     class="empty-message">
+                    Aquí aparecerá la imagen anterior.
+                </div>
+
+                <img id="previousImage"
+                     alt="Resultado CUDA anterior"
+                     hidden>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Imagen actual</h2>
+
+            <div class="image-container">
+                <img id="currentImage"
+                     src="cuda_playground.bmp"
+                     alt="Resultado CUDA actual">
+            </div>
+        </section>
+
+    </main>
+
+    <div class="info">
+        <span>
+            Comparaciones:
+            <strong id="counter">0</strong>
+        </span>
+
+        <span>
+            Archivo: cuda_playground.bmp
+        </span>
+    </div>
+
+    <script>
+        const currentImage =
+        document.getElementById("currentImage");
+
+        const previousImage =
+        document.getElementById("previousImage");
+
+        const previousEmpty =
+        document.getElementById("previousEmpty");
+
+        const updateButton =
+        document.getElementById("updateButton");
+
+        const autoButton =
+        document.getElementById("autoButton");
+
+        const counter =
+        document.getElementById("counter");
+
+        const status =
+        document.getElementById("status");
+
+        let comparisonCount = 0;
+        let automaticMode = false;
+        let automaticTimer = null;
+
+        function updateComparison()
+        {
+        /*
+        Primero guardamos visualmente la imagen actual
+        como imagen anterior.
+        */
+
+        if (currentImage.src)
+        {
+        previousImage.src = currentImage.src;
+        previousImage.hidden = false;
+        previousEmpty.hidden = true;
+        }
+
+        /*
+        Después cargamos nuevamente el BMP.
+
+        Date.now() evita que el navegador reutilice
+        la imagen antigua desde la caché.
+        */
+
+        const newSource =
+        "cuda_playground.bmp?t=" + Date.now();
+
+        currentImage.src = newSource;
+
+        comparisonCount++;
+
+        counter.textContent =
+        comparisonCount;
+
+        status.textContent =
+        "Comparación actualizada: " +
+        new Date().toLocaleTimeString();
+        }
+
+        function toggleAutomaticMode()
+        {
+        automaticMode = !automaticMode;
+
+        if (automaticMode)
+        {
+        autoButton.textContent =
+        "Desactivar automático";
+
+        automaticTimer =
+        setInterval(
+        updateComparison,
+        1500
+        );
+
+        status.textContent =
+        "Actualización automática activa";
+        }
+        else
+        {
+        autoButton.textContent =
+        "Activar automático";
+
+        clearInterval(automaticTimer);
+
+        automaticTimer = null;
+
+        status.textContent =
+        "Actualización automática detenida";
+        }
+        }
+
+        updateButton.addEventListener(
+        "click",
+        updateComparison
+        );
+
+        autoButton.addEventListener(
+        "click",
+        toggleAutomaticMode
+        );
+
+        currentImage.addEventListener(
+        "error",
+        function ()
+        {
+        status.textContent =
+        "No se pudo cargar cuda_playground.bmp";
+        }
+        );
+    </script>
+
+</body>
+</html>
